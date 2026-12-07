@@ -1,0 +1,12 @@
+<Bindings>
+  <Binding name="WOW_SOLO_GOD_TOGGLE" header="WOW_SOLO_GOD" runOnUp="true">
+    if keystate == "up" then
+      WoWSoloGodToggle()
+    end
+  </Binding>
+  <Binding name="WOW_SOLO_GOD_FLIGHT" runOnUp="true">
+    if keystate == "up" then
+      WoWSoloGodToggleFlight()
+    end
+  </Binding>
+</Bindings>

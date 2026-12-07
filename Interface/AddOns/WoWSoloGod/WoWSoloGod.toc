@@ -1,0 +1,4 @@
+## Interface: 30300
+## Title: WoW Solo | God Console
+## OptionalDeps: WoWSoloMelee
+WoWSoloGod.lua

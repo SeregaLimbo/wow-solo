@@ -1,0 +1,13 @@
+/AzerothCore-Solo/
+/WTF/
+/Cache/
+/Data/
+/Logs/
+/WoW-Solo-Backups/
+/.env
+*.exe
+*.dll
+*.mpq
+*.MPQ
+*.sql
+solo-login.txt

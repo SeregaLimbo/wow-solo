@@ -1,0 +1,22 @@
+<Bindings>
+  <Binding name="WOW_SOLO_MELEE_SWING" header="WOW_SOLO_MELEE" runOnUp="true">
+    if keystate == "up" then
+      WoWSoloMeleeSwing()
+    end
+  </Binding>
+  <Binding name="WOW_SOLO_MELEE_MOUSE_SWING" runOnUp="true" hidden="true">
+    if keystate == "up" then
+      WoWSoloMeleeMouseSwing()
+    end
+  </Binding>
+  <Binding name="WOW_SOLO_MELEE_LOOK_EXIT" runOnUp="true" hidden="true">
+    if keystate == "up" then
+      WoWSoloMeleeStopLook()
+    end
+  </Binding>
+  <Binding name="WOW_SOLO_MELEE_LOOK_TOGGLE" runOnUp="true">
+    if keystate == "up" then
+      WoWSoloMeleeToggleLook()
+    end
+  </Binding>
+</Bindings>

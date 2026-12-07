@@ -1,0 +1,55 @@
+diff --git a/src/server/game/Entities/Player/Player.h b/src/server/game/Entities/Player/Player.h
+index 45f285b..0152346 100644
+--- a/src/server/game/Entities/Player/Player.h
++++ b/src/server/game/Entities/Player/Player.h
+@@ -1651,6 +1651,15 @@ public:
+     [[nodiscard]] Unit* GetSelectedUnit() const;
+     [[nodiscard]] Player* GetSelectedPlayer() const;
+ 
++    [[nodiscard]] bool IsAutoMeleeEnabled() const { return _autoMeleeEnabled; }
++    // Disabling automatic melee stops the current attack without clearing the player's selection.
++    void SetAutoMeleeEnabled(bool enabled)
++    {
++        _autoMeleeEnabled = enabled;
++        if (!enabled)
++            AttackStop();
++    }
++
+     void SetTarget(ObjectGuid /*guid*/ = ObjectGuid::Empty) override { } /// Used for serverside target changes, does not apply to players
+     void SetSelection(ObjectGuid guid);
+ 
+@@ -3034,6 +3043,7 @@ private:
+     uint32 _pendingBindTimer;
+ 
+     uint32 _activeCheats;
++    bool _autoMeleeEnabled = true;
+ 
+     bool m_isInstantFlightOn;
+ 
+diff --git a/src/server/game/Entities/Unit/Unit.cpp b/src/server/game/Entities/Unit/Unit.cpp
+index 325f844..c1774f7 100644
+--- a/src/server/game/Entities/Unit/Unit.cpp
++++ b/src/server/game/Entities/Unit/Unit.cpp
+@@ -3005,6 +3005,9 @@ bool Unit::GetMeleeAttackPoint(Unit* attacker, Position& pos)
+ 
+ void Unit::HandleProcExtraAttackFor(Unit* victim, uint32 count)
+ {
++    if (Player* player = ToPlayer(); player && !player->IsAutoMeleeEnabled())
++        return;
++
+     while (count)
+     {
+         --count;
+@@ -7238,6 +7241,12 @@ bool Unit::Attack(Unit* victim, bool meleeAttack)
+     if (HasSpiritOfRedemptionAura())
+         return false;
+ 
++    if (Player* player = ToPlayer(); meleeAttack && player && !player->IsAutoMeleeEnabled())
++    {
++        meleeAttack = false;
++        SendMeleeAttackStop(victim);
++    }
++
+     // remove SPELL_AURA_MOD_UNATTACKABLE at attack (in case non-interruptible spells stun aura applied also that not let attack)
+     if (HasUnattackableAura())
+         RemoveAurasByType(SPELL_AURA_MOD_UNATTACKABLE);

@@ -1,0 +1,55 @@
+name: wow-solo
+
+services:
+  ac-database:
+    container_name: !reset null
+    ports: !reset []
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DOCKER_DB_ROOT_PASSWORD:?Set a local database password in .env}
+  ac-db-import:
+    container_name: !reset null
+  ac-client-data-init:
+    container_name: !reset null
+  ac-authserver:
+    container_name: !reset null
+    ports: !override
+      - "127.0.0.1:3724:3724"
+    environment:
+      AC_REALMS_STATE_UPDATE_DELAY: "2"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/3724"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  ac-worldserver:
+    container_name: !reset null
+    ports: !override
+      - "127.0.0.1:8085:8085"
+    environment:
+      AC_SOAP_ENABLED: "0"
+      AC_UPDATE_UPTIME_INTERVAL: "1"
+      AC_RATE_XP_KILL: "${SOLO_XP_KILL:-1}"
+      AC_RATE_XP_QUEST: "${SOLO_XP_QUEST:-3}"
+    depends_on:
+      ac-authserver:
+        condition: service_healthy
+        restart: true
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/8085
+          IFS=';' read -r host port user password database <<< "$${AC_LOGIN_DATABASE_INFO}"
+          MYSQL_PWD="$$password" mysql --host="$$host" --port="$$port" --user="$$user" \
+            --batch --skip-column-names "$$database" \
+            --execute='SELECT 1 FROM realmlist WHERE id=1 AND (flag & 3)=0' | grep -qx 1
+      interval: 5s
+      timeout: 4s
+      start_period: 30s
+      retries: 24
+  ac-tools:
+    container_name: !reset null
+  ac-dev-server:
+    ports: !reset []
