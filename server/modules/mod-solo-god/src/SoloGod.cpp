@@ -25,14 +25,28 @@ struct SoloGodSettings : DataMap::Base
     std::array<int32, MAX_STATS> StatBonuses{};
     std::unordered_map<uint32, float> SpellDamage;
     bool FastFlight = false;
+    float OutgoingDamage = 1.0f;
 };
 
 class SoloGodSpells final : public UnitScript
 {
 public:
-    SoloGodSpells() : UnitScript("SoloGodSpells", true, { UNITHOOK_MODIFY_SPELL_DAMAGE_TAKEN }) {}
+    SoloGodSpells() : UnitScript("SoloGodSpells", true, { UNITHOOK_MODIFY_SPELL_DAMAGE_TAKEN,
+        UNITHOOK_MODIFY_MELEE_DAMAGE, UNITHOOK_MODIFY_PERIODIC_DAMAGE_AURAS_TICK }) {}
 
-    void ModifySpellDamageTaken(Unit* /*target*/, Unit* attacker, int32& damage, SpellInfo const* spell) override
+    void ModifyMeleeDamage(Unit* target, Unit* attacker, uint32& damage) override
+    {
+        ScaleOutgoingDamage(target, attacker, damage);
+    }
+
+    void ModifyPeriodicDamageAurasTick(Unit* target, Unit* attacker, uint32& damage, SpellInfo const* spell) override
+    {
+        // The core also calls this hook for periodic healing.
+        if (spell && !spell->HasAura(SPELL_AURA_PERIODIC_HEAL) && !spell->HasAura(SPELL_AURA_OBS_MOD_HEALTH))
+            ScaleOutgoingDamage(target, attacker, damage);
+    }
+
+    void ModifySpellDamageTaken(Unit* target, Unit* attacker, int32& damage, SpellInfo const* spell) override
     {
         if (!attacker || !attacker->IsPlayer() || !spell || damage <= 0)
             return;
@@ -42,11 +56,28 @@ public:
             return;
 
         auto const modifier = settings->SpellDamage.find(spell->Id);
+        double multiplier = attacker != target ? settings->OutgoingDamage : 1.0;
         if (modifier != settings->SpellDamage.end())
-        {
-            double const adjusted = std::round(static_cast<double>(damage) * modifier->second);
-            damage = static_cast<int32>(std::min(adjusted, static_cast<double>(std::numeric_limits<int32>::max())));
-        }
+            multiplier *= modifier->second;
+
+        damage = ScaleDamage(damage, multiplier);
+    }
+
+private:
+    static int32 ScaleDamage(double damage, double multiplier)
+    {
+        double const adjusted = std::round(damage * multiplier);
+        return static_cast<int32>(std::min(adjusted, static_cast<double>(std::numeric_limits<int32>::max())));
+    }
+
+    static void ScaleOutgoingDamage(Unit* target, Unit* attacker, uint32& damage)
+    {
+        if (!attacker || attacker == target || !attacker->IsPlayer() || !damage)
+            return;
+
+        auto const* settings = attacker->CustomData.Get<SoloGodSettings>(settingsKey);
+        if (settings && settings->OutgoingDamage != 1.0f)
+            damage = static_cast<uint32>(ScaleDamage(damage, settings->OutgoingDamage));
     }
 };
 
@@ -63,6 +94,7 @@ public:
             { "rates", HandleRates, rbac::RBAC_PERM_COMMAND_ACCOUNT_SET_SECLEVEL, Console::No },
             { "stat",  HandleStat,  rbac::RBAC_PERM_COMMAND_ACCOUNT_SET_SECLEVEL, Console::No },
             { "spell", HandleSpell, rbac::RBAC_PERM_COMMAND_ACCOUNT_SET_SECLEVEL, Console::No },
+            { "damage", HandleDamage, rbac::RBAC_PERM_COMMAND_ACCOUNT_SET_SECLEVEL, Console::No },
             { "speed", HandleSpeed, rbac::RBAC_PERM_COMMAND_ACCOUNT_SET_SECLEVEL, Console::No },
             { "fly",   HandleFly,   rbac::RBAC_PERM_COMMAND_ACCOUNT_SET_SECLEVEL, Console::No }
         };
@@ -74,6 +106,23 @@ public:
     }
 
 private:
+    static bool HandleDamage(ChatHandler* handler, float multiplier)
+    {
+        if (!IsAdministrator(handler))
+            return true;
+
+        if (!std::isfinite(multiplier) || multiplier < 0 || multiplier > 100)
+        {
+            handler->SendSysMessage("Use an outgoing damage multiplier from 0 to 100.");
+            return true;
+        }
+
+        auto* settings = handler->GetPlayer()->CustomData.GetDefault<SoloGodSettings>(settingsKey);
+        settings->OutgoingDamage = multiplier;
+        handler->PSendSysMessage("Solo God: outgoing damage x{}.", multiplier);
+        return true;
+    }
+
     static bool IsAdministrator(ChatHandler* handler)
     {
         if (handler->GetSession()->GetSecurity() >= SEC_ADMINISTRATOR)

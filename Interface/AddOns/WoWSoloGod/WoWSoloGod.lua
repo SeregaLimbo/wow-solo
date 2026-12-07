@@ -245,7 +245,17 @@ do
     if id and value then Send(".sologod spell " .. id .. " " .. value) end
   end)
   Button(page, 282, 179, 178, "Сбросить перезарядку", function() SpellCommand(".cooldown", true) end)
-  Label(page, 0, 231, "Настройка прямого урона действует до выхода персонажа.", "GameFontHighlightSmall")
+  local outgoing = Field(page, 0, 227, 155, "Весь исходящий урон ×", "1")
+  local function ApplyDamage()
+    local amount = Number(outgoing, 0, 100)
+    if amount then Send(".sologod damage " .. amount) end
+  end
+  Button(page, 171, 244, 110, "Применить", ApplyDamage)
+  Button(page, 292, 244, 66, "×1", function()
+    outgoing:SetText("1")
+    ApplyDamage()
+  end)
+  Label(page, 0, 282, "Множители урона действуют до выхода персонажа.", "GameFontHighlightSmall")
 end
 
 do

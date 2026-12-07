@@ -40,8 +40,9 @@ function WoWSoloMeleeStartLook()
   if cameraPending or combatMouseActive then
     return
   end
-  if select(2, UnitClass("player")) ~= "WARRIOR" then
-    print("Ручной бой доступен воинам.")
+  local _, class = UnitClass("player")
+  if class ~= "WARRIOR" and class ~= "ROGUE" then
+    print("Ручной бой доступен воинам и разбойникам.")
     return
   end
   if WoWSoloGodPanel and WoWSoloGodPanel:IsShown() then

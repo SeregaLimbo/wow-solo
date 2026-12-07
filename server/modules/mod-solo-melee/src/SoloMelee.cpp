@@ -32,9 +32,9 @@ private:
     static bool HandleOn(ChatHandler* handler)
     {
         Player* player = handler->GetPlayer();
-        if (!player->IsClass(CLASS_WARRIOR))
+        if (!player->IsClass(CLASS_WARRIOR) && !player->IsClass(CLASS_ROGUE))
         {
-            handler->SendSysMessage("Manual melee is available to warriors.");
+            handler->SendSysMessage("Manual melee is available to warriors and rogues.");
             return true;
         }
 
@@ -58,7 +58,7 @@ private:
 
         if (!player->IsAlive() || player->IsMounted() || player->GetVehicle() ||
             player->HasUnitState(UNIT_STATE_CHARGING) || !player->HasWeaponForAttack(BASE_ATTACK) ||
-            player->HasWeapon(OFF_ATTACK))
+            (!player->IsClass(CLASS_ROGUE) && player->HasWeapon(OFF_ATTACK)))
             return true;
 
         Unit* target = player->GetSelectedUnit();
